@@ -1,18 +1,41 @@
 {
-  "name": "Ryu Studio",
-  "short_name": "Ryu Studio",
-  "start_url": "./index.html",
+  "name": "RYU 2 — دنیای انیمه",
+  "short_name": "RYU 2",
+  "description": "کشف انیمه، ساخت فهرست تماشا و دنبال‌کردن دنیای انیمه.",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#101019",
-  "theme_color": "#1b1929",
-  "lang": "fa",
+  "background_color": "#090711",
+  "theme_color": "#090711",
   "icons": [
     {
-      "src": "./ryu-icon.svg",
+      "src": "./assets/ryusan-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "آرشیو انیمه",
+      "short_name": "آرشیو",
+      "url": "./#library"
+    },
+    {
+      "name": "لیست شخصی من",
+      "short_name": "لیست من",
+      "url": "./#myList"
+    },
+    {
+      "name": "تقویم پخش",
+      "short_name": "تقویم",
+      "url": "./#schedule"
+    }
+  ],
+  "categories": [
+    "entertainment",
+    "lifestyle"
   ]
 }
