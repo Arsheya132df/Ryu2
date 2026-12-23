@@ -1540,7 +1540,12 @@ async function load(){
  }else{
  const term=q||(kind==='animation'?'animation':'popular');
  const url='https://itunes.apple.com/search?entity=movie&limit=100&term='+encodeURIComponent(term)+(kind==='animation'?'&genreId=4410':'');
- const res=await fetch(url);if(!res.ok)throw Error();const data=await res.json();
+ const data=await new Promise((resolve,reject)=>{
+ const cb='ryuItunes'+Date.now()+Math.floor(Math.random()*10000), el=document.createElement('script');
+ const done=()=>{clearTimeout(timer);el.remove();delete window[cb];};
+ const timer=setTimeout(()=>{done();reject(Error('timeout'));},15000);
+ window[cb]=v=>{done();resolve(v);};el.onerror=()=>{done();reject(Error('network'));};el.src=url+'&callback='+cb;document.head.append(el);
+ });
  items=(data.results||[]).map(v=>({title:v.trackName,image:v.artworkUrl100?.replace('100x100','600x600'),year:(v.releaseDate||'').slice(0,4),genre:v.primaryGenreName,url:v.trackViewUrl}));
  }
  if(id!==request)return;status.textContent=items.length?'تعداد آثار: '+items.length:'نتیجه‌ای پیدا نشد.';render();
