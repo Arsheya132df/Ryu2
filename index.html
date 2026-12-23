@@ -1271,12 +1271,34 @@ function faAnimeStatus(value){
 }
 async function translateNewsToPersian(value){return translateToPersian(value)}
 let newsPage=1;
+let newsPage=1,newsItems=[];
+const newsCategories=['فیلم و سریال','اخبار انیمه','فصل‌های جدید','تریلرهای رسمی','اخبار استودیوها'];
+function renderNews(){
+ const host=document.getElementById('newsGrid');if(!host)return;
+ let q=(document.getElementById('ryuNewsSearch')?.value||'').trim().toLowerCase(),cat=document.getElementById('ryuNewsCategory')?.value||'';
+ let items=newsItems.filter(n=>(!cat||n.category===cat)&&(!q||[n.title,n.excerpt,n.body,n.category].join(' ').toLowerCase().includes(q)));
+ host.replaceChildren();
+ if(!items.length){host.textContent='خبری مطابق جست‌وجو پیدا نشد.';return}
+ items.forEach(n=>{let card=document.createElement('article');card.className='community-card';let img=document.createElement('img');img.src=n.image_url||generatedAnimePoster({id:n.id,title:n.title});img.alt='تصویر خبر: '+n.title;img.loading='lazy';card.append(img);
+ let cat=document.createElement('small');cat.textContent=n.category||'اخبار';let title=document.createElement('b');title.textContent=n.title;let desc=document.createElement('p');desc.textContent=n.excerpt||'';let date=document.createElement('small');date.textContent='انتشار: '+(n.published_at?new Date(n.published_at).toLocaleDateString('fa-IR'):'نامشخص');
+ let a=document.createElement('a');a.className='catalog-mode';a.href='#news-article='+encodeURIComponent(n.id);a.textContent='صفحه کامل خبر';card.append(cat,title,desc,date,a);host.append(card)});
+}
+function openNewsArticle(){
+ let hash=location.hash;if(!hash.startsWith('#news-article='))return;
+ let id=decodeURIComponent(hash.slice(14)),n=newsItems.find(x=>String(x.id)===id);if(!n)return;
+ let panel=document.getElementById('ryuNewsArticle');if(!panel){panel=document.createElement('section');panel.id='ryuNewsArticle';panel.className='section';document.getElementById('news').after(panel)}
+ panel.hidden=false;panel.replaceChildren();let h=document.createElement('h2');h.textContent=n.title;let img=document.createElement('img');img.src=n.image_url||generatedAnimePoster({id:n.id,title:n.title});img.alt=n.title;img.style.cssText='max-width:100%;max-height:420px;object-fit:cover;border-radius:16px';let p=document.createElement('p');p.textContent=n.body||n.excerpt||'';p.style.whiteSpace='pre-wrap';let meta=document.createElement('p');meta.textContent=(n.category||'اخبار')+' • '+(n.published_at?new Date(n.published_at).toLocaleDateString('fa-IR'):'');let back=document.createElement('a');back.href='#news';back.textContent='بازگشت به اخبار';panel.append(back,h,meta,img,p);panel.scrollIntoView();
+}
+window.addEventListener('hashchange',()=>{let p=document.getElementById('ryuNewsArticle');if(!location.hash.startsWith('#news-article=')&&p)p.hidden=true;else openNewsArticle()});
 async function loadAnimeNews(){
- const host=document.getElementById('newsGrid');if(!host)return;host.innerHTML='<div class="personal-empty">در حال دریافت خبرهای ثبت‌شده در RYU 2…</div>';
- const client=getDb();if(!client){host.textContent='اتصال پایگاه داده برقرار نیست؛ صفحه را تازه‌سازی کن.';return}
- const {data,error}=await client.from('site_news').select('id,title,excerpt,body,image_url,category,published_at').eq('is_published',true).order('published_at',{ascending:false}).limit(30);host.innerHTML='';
- if(error){host.textContent='دریافت خبرهای داخلی ناموفق بود: '+error.message;return}if(!data?.length){host.innerHTML='<div class="personal-empty">هنوز خبری منتشر نشده است. خبرها پس از ثبت در پنل مدیریت اینجا نمایش داده می‌شوند.</div>';return}
- data.forEach(item=>{const card=document.createElement('article');card.className='community-card';const img=document.createElement('img');img.src=item.image_url||generatedAnimePoster({id:item.id,title:item.title});img.loading='lazy';img.alt='تصویر اختصاصی خبر: '+item.title;card.append(img);const cat=document.createElement('small');cat.textContent=item.category||'اخبار';const title=document.createElement('b');title.textContent=item.title;const desc=document.createElement('p');desc.textContent=item.excerpt||item.body||'';const date=document.createElement('small');date.style.display='block';date.textContent=new Date(item.published_at).toLocaleDateString('fa-IR');const more=document.createElement('button');more.className='catalog-mode';more.textContent='ادامه خبر';more.onclick=()=>showInfo(item.title,item.body||item.excerpt||'');card.append(cat,title,desc,date,more);host.append(card)});
+ const host=document.getElementById('newsGrid');if(!host)return;host.textContent='در حال دریافت خبرها…';
+ const client=getDb();if(!client){host.textContent='اتصال پایگاه داده برقرار نیست.';return}
+ const {data,error}=await client.from('site_news').select('id,title,excerpt,body,image_url,category,published_at').eq('is_published',true).order('published_at',{ascending:false}).limit(100);
+ if(error){host.textContent='دریافت خبرها ناموفق بود: '+error.message;return}
+ newsItems=data||[];let bar=document.getElementById('ryuNewsFilters');if(!bar){bar=document.createElement('div');bar.id='ryuNewsFilters';bar.style.cssText='display:flex;gap:12px;flex-wrap:wrap;margin:16px 0';host.before(bar);
+ let input=document.createElement('input');input.id='ryuNewsSearch';input.placeholder='جست‌وجوی خبر…';input.setAttribute('aria-label','جست‌وجوی اخبار');input.oninput=renderNews;
+ let select=document.createElement('select');select.id='ryuNewsCategory';select.setAttribute('aria-label','دسته‌بندی اخبار');select.add(new Option('همه دسته‌ها',''));[...new Set([...newsCategories,...newsItems.map(n=>n.category).filter(Boolean)])].forEach(c=>select.add(new Option(c,c)));select.onchange=renderNews;bar.append(input,select)}
+ renderNews();openNewsArticle();
 }
 async function loadTopCharacters(){const host=document.getElementById('characterGrid');if(host)host.innerHTML='<div class="personal-empty">آرشیو شخصیت‌ها در حال آماده‌سازی است؛ اطلاعات آن‌ها نیز از پایگاه داده اختصاصی RYU 2 ارائه خواهد شد.</div>'}
 async function showCharacter(){showInfo('آرشیو شخصیت‌ها','پرونده شخصیت‌ها پس از ثبت اطلاعات اختصاصی در سایت فعال می‌شود.')}
