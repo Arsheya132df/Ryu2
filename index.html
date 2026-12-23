@@ -1296,13 +1296,18 @@ function faAnimeStatus(value){
  return map[value]||value||'نامشخص';
 }
 async function translateNewsToPersian(value){return translateToPersian(value)}
-let newsPage=1;
 let newsPage=1,newsItems=[];
-const newsCategories=['فیلم و سریال','اخبار انیمه','فصل‌های جدید','تریلرهای رسمی','اخبار استودیوها'];
+const newsCategories=['اخبار انیمه','فیلم','سریال','انیمیشن','فصل‌های جدید','تریلرهای رسمی','اخبار استودیوها','فیلم و سریال'];
 function renderNews(){
  const host=document.getElementById('newsGrid');if(!host)return;
  let q=(document.getElementById('ryuNewsSearch')?.value||'').trim().toLowerCase(),cat=document.getElementById('ryuNewsCategory')?.value||'';
  let items=newsItems.filter(n=>(!cat||n.category===cat)&&(!q||[n.title,n.excerpt,n.body,n.category].join(' ').toLowerCase().includes(q)));
+ if(!cat&&!q){
+ const groups=[[],[],[],[]];
+ const classify=n=>{const t=(n.category||'').toLowerCase();if(/انیمه|anime/.test(t))return 0;if(/انیمیشن|animation|cartoon/.test(t))return 3;if(/سریال|series|tv/.test(t))return 2;if(/فیلم|movie|film/.test(t))return 1;return -1};
+ const rest=[];items.forEach(n=>{let k=classify(n);if(k<0)rest.push(n);else groups[k].push(n)});
+ const mixed=[];while(groups.some(g=>g.length)){for(const g of groups)if(g.length)mixed.push(g.shift())}items=mixed.concat(rest);
+ }
  host.replaceChildren();
  if(!items.length){host.textContent='خبری مطابق جست‌وجو پیدا نشد.';return}
  items.forEach(n=>{let card=document.createElement('article');card.className='community-card';let img=document.createElement('img');img.src=n.image_url||generatedAnimePoster({id:n.id,title:n.title});img.alt='تصویر خبر: '+n.title;img.loading='lazy';card.append(img);
