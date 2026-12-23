@@ -787,6 +787,7 @@ body[data-theme="galaxy"]:before{background:radial-gradient(circle at 18% 28%,#f
 @media(prefers-reduced-motion:reduce){body[data-theme]:before,.theme-preview:before,.theme-gallery-trigger:after{animation:none!important}}
 
 </style>
+<style>.screen-filterbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}.screen-filterbar select{background:var(--surface);color:var(--text);border:1px solid var(--line);padding:8px;border-radius:10px}.screen-filterbar label{display:flex;align-items:center;gap:8px;font-size:14px}</style>
 </head>
 <body>
 <a class="skip-link" href="#library">رفتن به آرشیو انیمه</a>
@@ -802,6 +803,7 @@ body[data-theme="galaxy"]:before{background:radial-gradient(circle at 18% 28%,#f
 <div class="section-head"><div class="section-title"><span class="bar"></span><div><h2>سینما و تلویزیون</h2><p>کشف فیلم، سریال و انیمیشن در آرشیو RYU 2</p></div></div></div>
 <div class="screen-tools"><div class="catalog-modes" id="screenTabs"><button class="catalog-mode active" data-kind="movie">فیلم</button><button class="catalog-mode" data-kind="series">سریال</button><button class="catalog-mode" data-kind="animation">انیمیشن</button></div>
 <form id="screenSearch"><input id="screenQuery" type="search" placeholder="جست‌وجوی نام اثر به انگلیسی…" aria-label="جست‌وجوی فیلم و سریال"><button class="btn btn-primary" type="submit">جست‌وجو</button></form></div>
+<div class="screen-filterbar"><label>مرتب‌سازی <select id="screenSort"><option value="default">پیش‌فرض</option><option value="title">نام</option><option value="year">جدیدترین</option><option value="rating">امتیاز</option></select></label><button class="catalog-mode" id="screenSaved" aria-pressed="false">♡ ذخیره‌شده‌ها</button></div>
 <p id="screenStatus" role="status" class="catalog-status"></p><div id="screenCards" class="grid"></div><div class="catalog-pagination"><button id="screenMore" hidden>نمایش بیشتر</button></div>
 </section>
 <section class="section" id="library"><div class="section-head"><div class="section-title"><span class="bar"></span><div><h2>آرشیو انیمه</h2><p>داستان بعدی موردعلاقه‌ات را پیدا کن</p></div></div><a class="text-link" href="#genres">مرور ژانرها　←</a></div>
@@ -1529,7 +1531,13 @@ function toggleThemeMotion(enabled){
 <script>
 (function(){
 const tabs=document.getElementById('screenTabs'), cards=document.getElementById('screenCards'), status=document.getElementById('screenStatus'), more=document.getElementById('screenMore'), query=document.getElementById('screenQuery'), modal=document.getElementById('screenDetail'), detail=document.getElementById('screenDetailBody');
-let kind='movie',items=[],shown=0,request=0;
+let kind='movie',items=[],shown=0,request=0,savedOnly=false;
+const savedKey='ryu2_screen_saved_v1', sort=document.getElementById('screenSort'), savedBtn=document.getElementById('screenSaved');
+function readSaved(){try{return JSON.parse(localStorage.getItem(savedKey)||'[]')}catch(e){return []}}
+function writeSaved(v){try{localStorage.setItem(savedKey,JSON.stringify(v));return true}catch(e){status.textContent='ذخیره در این مرورگر ممکن نیست.';return false}}
+function key(x){return x.url||x.title}
+function toggleSave(x){let list=readSaved(),exists=list.some(v=>key(v)===key(x));if(writeSaved(exists?list.filter(v=>key(v)!==key(x)):[...list,{...x,kind}])){if(savedOnly)items=readSaved().filter(v=>v.kind===kind);refresh()}}
+function refresh(){let list=items.slice();if(sort.value==='title')list.sort((a,b)=>a.title.localeCompare(b.title));if(sort.value==='year')list.sort((a,b)=>(b.year||'').localeCompare(a.year||''));if(sort.value==='rating')list.sort((a,b)=>(parseFloat((b.rating||'').replace('★ ',''))||0)-(parseFloat((a.rating||'').replace('★ ',''))||0));items=list;shown=0;cards.replaceChildren();render();status.textContent=items.length?'تعداد آثار: '+items.length:(savedOnly?'هنوز اثری ذخیره نشده است.':'نتیجه‌ای پیدا نشد.')}
 const clean=s=>String(s||'').replace(/<[^>]*>/g,'');
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e}
 function open(x){detail.replaceChildren();detail.append(el('h2',x.title));if(x.image){const im=el('img');im.src=x.image;im.alt='';detail.append(im)}detail.append(el('p',[x.year,x.genre,x.rating].filter(Boolean).join(' • ')),el('p',x.summary||'خلاصه در منبع موجود نیست.'));if(x.url&&/^https:\/\//i.test(x.url)){const a=el('a','صفحه منبع ↗','btn btn-primary');a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';detail.append(a)}modal.classList.add('open');document.getElementById('screenClose').focus()}
@@ -1538,9 +1546,10 @@ document.getElementById('screenClose').onclick=close;modal.onclick=e=>{if(e.targ
 function render(){const end=Math.min(shown+24,items.length);for(;shown<end;shown++){
 const x=items[shown],card=el('article',null,'screen-card');
 if(x.image){const img=el('img');img.src=x.image;img.alt=x.title;img.loading='lazy';img.onerror=()=>img.replaceWith(el('div','RYU 2','screen-placeholder'));card.append(img)}else card.append(el('div','RYU 2','screen-placeholder'));
-const info=el('div',null,'screen-card-info');info.append(el('strong',x.title),el('small',[x.year,x.genre,x.rating].filter(Boolean).join(' • ')));const btn=el('button','جزئیات اثر','catalog-mode');btn.onclick=()=>open(x);info.append(btn);card.append(info);cards.append(card)
+const info=el('div',null,'screen-card-info');info.append(el('strong',x.title),el('small',[x.year,x.genre,x.rating].filter(Boolean).join(' • ')));const btn=el('button','جزئیات اثر','catalog-mode');btn.onclick=()=>open(x);info.append(btn);const fav=el('button',readSaved().some(v=>key(v)===key(x))?'♥ ذخیره شده':'♡ ذخیره','catalog-mode');fav.onclick=()=>toggleSave(x);info.append(fav);card.append(info);cards.append(card)
 }more.hidden=shown>=items.length}
 async function load(){const id=++request;cards.replaceChildren();items=[];shown=0;more.hidden=true;status.textContent='در حال دریافت آثار…';const q=query.value.trim(),k=kind;
+if(savedOnly){items=readSaved().filter(v=>v.kind===kind&&(!q||v.title.toLowerCase().includes(q.toLowerCase())));refresh();return;}
 try{
 if(k==='series'){
 const res=await fetch(q?'https://api.tvmaze.com/search/shows?q='+encodeURIComponent(q):'https://api.tvmaze.com/shows?page=1');if(!res.ok)throw Error();const data=await res.json();if(id!==request)return;
@@ -1551,9 +1560,10 @@ const data=await new Promise((resolve,reject)=>{const cb='ryuItunes'+Date.now()+
 if(id!==request)return;
 items=(data.results||[]).map(v=>({title:v.trackName,image:v.artworkUrl100?.replace('100x100','600x600'),year:(v.releaseDate||'').slice(0,4),genre:v.primaryGenreName,summary:clean(v.longDescription||v.shortDescription),url:v.trackViewUrl}));
 }
-status.textContent=items.length?'تعداد آثار: '+items.length:'نتیجه‌ای پیدا نشد.';render();
+refresh();
 }catch(e){if(id===request)status.textContent='دریافت اطلاعات ممکن نشد؛ اتصال اینترنت را بررسی و دوباره جست‌وجو کن.'}}
 tabs.addEventListener('click',e=>{const b=e.target.closest('[data-kind]');if(!b)return;kind=b.dataset.kind;tabs.querySelectorAll('button').forEach(t=>t.classList.toggle('active',t===b));query.value='';load()});
+sort.onchange=refresh;savedBtn.onclick=()=>{savedOnly=!savedOnly;savedBtn.classList.toggle('active',savedOnly);savedBtn.setAttribute('aria-pressed',String(savedOnly));load()};
 document.getElementById('screenSearch').addEventListener('submit',e=>{e.preventDefault();load()});more.onclick=render;load();
 })();
 </script>
