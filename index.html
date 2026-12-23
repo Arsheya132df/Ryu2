@@ -825,7 +825,21 @@ if(b){apply(document.documentElement.dataset.ryuLight==='on');b.onclick=()=>appl
 #rdNavContent{display:grid;gap:8px}#rdNavContent a,#rdNavContent button,#rdSuggest button{display:block;text-align:right;background:#27203a;color:#f5efff;border:1px solid #49385f;border-radius:10px;padding:10px;font:inherit;cursor:pointer}
 #rdSuggest{top:100%;right:0;width:max(100%,240px);max-height:55vh;overflow:auto}#rdSuggest button{width:100%;margin:4px 0}
 #rdNavContent select{padding:10px;border-radius:10px;background:#27203a;color:white}#rdBell{font-size:20px}
-</style><style>.rd-advanced{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0;direction:rtl}.rd-advanced label{display:inline-flex;align-items:center;gap:6px}.rd-advanced select,.rd-advanced button,.rd-advanced summary{background:#211936;color:#fff;border:1px solid #68518b;border-radius:10px;padding:8px;font:inherit;cursor:pointer}.rd-advanced details{width:100%}#rdGenreList{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0}#rdGenreList label{background:var(--surface2);border:1px solid var(--line);border-radius:20px;padding:6px 12px;cursor:pointer}</style></head>
+</style><style>.rd-advanced{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0;direction:rtl}.rd-advanced label{display:inline-flex;align-items:center;gap:6px}.rd-advanced select,.rd-advanced button,.rd-advanced summary{background:#211936;color:#fff;border:1px solid #68518b;border-radius:10px;padding:8px;font:inherit;cursor:pointer}.rd-advanced details{width:100%}#rdGenreList{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0}#rdGenreList label{background:var(--surface2);border:1px solid var(--line);border-radius:20px;padding:6px 12px;cursor:pointer}</style><style id="ryu-button-states">
+button,.btn,[role="button"]{transition:background-color .18s,color .18s,border-color .18s,box-shadow .18s,opacity .18s,transform .12s}
+button:not(:disabled):active,.btn:active{transform:scale(.97)}
+button:focus-visible,.btn:focus-visible,[role="button"]:focus-visible{outline:3px solid #a78bfa;outline-offset:3px}
+button[aria-pressed="true"],button[aria-selected="true"],button[data-state="selected"]{background:#6844c7!important;color:white!important;border-color:#b49aff!important;box-shadow:0 0 0 2px #a78bfa55}
+button:disabled,.btn[aria-disabled="true"]{opacity:.48;cursor:not-allowed;transform:none}
+button[data-state="loading"]{cursor:wait;opacity:.8}
+button[data-state="loading"]::after{content:"";display:inline-block;width:.9em;height:.9em;margin-inline-start:.55em;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;vertical-align:middle;animation:ryuSpin .7s linear infinite}
+button[data-state="error"]{border:2px solid #e05263!important;color:#fff!important;background:#9f2639!important}
+@keyframes ryuSpin{to{transform:rotate(360deg)}}
+#rdGenreList label:has(input:checked){background:#6844c7;color:#fff;border-color:#b49aff}
+#rdGenreList label{cursor:pointer}
+@media(prefers-reduced-motion:reduce){button,.btn{transition:none}button[data-state="loading"]::after{animation:none}}
+</style>
+</head>
 <body>
 <a class="skip-link" href="#library">رفتن به آرشیو انیمه</a>
 <header class="header">
@@ -1618,13 +1632,13 @@ const save=a=>localStorage.setItem('ryu2-discover-favs',JSON.stringify(a));
 const el=(tag,txt)=>{let n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n};
 const url=u=>{try{let a=new URL(u);return a.protocol==='https:'?a.href:''}catch(e){return ''}};
 const card=x=>{let n=el('article');n.className='rd-card';let img=el('img');img.loading='lazy';img.alt=x.title;img.src=url(x.img);n.append(img,el('b',x.title),el('small',[x.year,x.country,x.score?'★ '+x.score:''].filter(Boolean).join(' · ')));
-let b=el('button',read().some(y=>y.id===x.id)?'★ ذخیره شد':'+ علاقه‌مندی');b.onclick=()=>{let a=read();save(a.some(y=>y.id===x.id)?a.filter(y=>y.id!==x.id):[...a,x]);render()};n.append(b);
+const isFav=read().some(y=>y.id===x.id);let b=el('button',isFav?'★ ذخیره شد':'+ علاقه‌مندی');b.type='button';b.setAttribute('aria-pressed',String(isFav));b.onclick=()=>{try{let a=read();save(a.some(y=>y.id===x.id)?a.filter(y=>y.id!==x.id):[...a,x]);render()}catch(e){b.dataset.state='error';b.textContent='خطا در ذخیره؛ تلاش مجدد'}};n.append(b);
 let link=el('button','جزئیات');link.onclick=()=>{try{let a=JSON.parse(localStorage.getItem('ryu2-discover-recent')||'[]');localStorage.setItem('ryu2-discover-recent',JSON.stringify([x,...a.filter(y=>y.id!==x.id)].slice(0,20)))}catch(e){} if(url(x.link))window.open(url(x.link),'_blank','noopener');render()};n.append(link);return n};
 function render(){sections.replaceChildren();let country=$('rdCountry').value,year=$('rdYear').value;for(let [k,title] of defs){let a=data[k]||[];if(k==='favorites')a=read();if(k==='continue'){try{a=JSON.parse(localStorage.getItem('ryu2-discover-recent')||'[]')}catch(e){a=[]}}
 a=a.filter(x=>(!country||x.country===country)&&(!year||String(x.year)===year)&&advancedMatch(x));let sec=el('section');sec.className='rd-section';sec.append(el('h2',title));if(a.length){let grid=el('div');grid.className='rd-grid';a.slice(0,12).forEach(x=>grid.append(card(x)));sec.append(grid)}else sec.append(el('p',k==='favorites'||k==='continue'?'هنوز موردی ثبت نشده است.':'موردی برای نمایش در این دسته موجود نیست.'));sections.append(sec)}}
 function show(){let a=data.hero||[];if(!a.length)return;slide=(slide+a.length)%a.length;let x=a[slide],box=$('ryuSlides');box.replaceChildren();box.style.backgroundImage='url('+JSON.stringify(url(x.img))+')';let wrap=el('div');wrap.className='rd-slide';let inner=el('div');inner.append(el('small','RYU 2 • اثر منتخب'),el('h2',x.title),el('p',[x.year,x.score?'★ '+x.score:'',x.country].filter(Boolean).join(' · ')));let b=el('button','مشاهده جزئیات');b.className='btn btn-primary';b.onclick=()=>{if(url(x.link))window.open(url(x.link),'_blank','noopener')};inner.append(b);wrap.append(inner);box.append(wrap);$('rdCount').textContent=(slide+1)+' / '+a.length}
-$('rdPrev').onclick=()=>{slide--;show()};$('rdNext').onclick=()=>{slide++;show()};$('rdPause').onclick=()=>{paused=!paused;$('rdPause').textContent=paused?'پخش اسلایدر':'توقف اسلایدر'};
-$('rdCountry').onchange=render;$('rdYear').onchange=render;for(let y=new Date().getFullYear();y>=1950;y--){let o=el('option',y);o.value=y;$('rdYear').append(o)}
+$('rdPrev').onclick=()=>{slide--;show()};$('rdNext').onclick=()=>{slide++;show()};$('rdPause').onclick=()=>{paused=!paused;$('rdPause').setAttribute('aria-pressed',String(paused));$('rdPause').textContent=paused?'پخش اسلایدر':'توقف اسلایدر'};
+$('rdCountry').onchange=()=>{syncReset();render()};$('rdYear').onchange=()=>{syncReset();render()};syncReset();for(let y=new Date().getFullYear();y>=1950;y--){let o=el('option',y);o.value=y;$('rdYear').append(o)}
 async function get(u){let r=await fetch(u);if(!r.ok)throw Error();return r.json()}
 const tv=x=>({id:'tv'+x.id,title:x.name,img:x.image?.original||x.image?.medium,year:(x.premiered||'').slice(0,4),genres:x.genres||[],studio:x.network?.name||x.webChannel?.name||'',status:x.status||'',kind:x.type==='Animation'?'animation':'series',country:x.network?.country?.code||x.webChannel?.country?.code||'',score:x.rating?.average,link:x.url});
 const ja=x=>({id:'ja'+x.mal_id,title:x.title,img:x.images?.jpg?.large_image_url||x.images?.jpg?.image_url,year:x.year||x.aired?.prop?.from?.year,genres:[...(x.genres||[]),...(x.themes||[]),...(x.demographics||[])].map(g=>g.name),studio:(x.studios||[]).map(g=>g.name).join(', '),status:x.status||'',kind:'anime',country:'JP',score:x.score,link:x.url});
@@ -1637,17 +1651,17 @@ function advancedMatch(x){let gs=(x.genres||[]).map(g=>g.toLowerCase().replace(/
 let score=$('rdScore').value,kind=$('rdKind').value,st=$('rdStatus').value,studio=$('rdStudio').value;let status=(x.status||'').toLowerCase();
 return (!score||Number(x.score)>=Number(score))&&(!kind||x.kind===kind)&&(!studio||x.studio===studio)&&(!st||(st==='air'&&['running','currently airing'].includes(status))||(st==='end'&&['ended','finished airing'].includes(status))||(st==='soon'&&['to be announced','not yet aired','in development'].includes(status)))}
 function populateStudios(){let a=[...new Set(Object.values(data).flat().map(x=>x.studio).filter(Boolean))].sort();a.forEach(v=>{let o=el('option',v);o.value=v;$('rdStudio').append(o)})}
-['rdLogic','rdScore','rdKind','rdStatus','rdStudio'].forEach(id=>$(id).onchange=render);
-$('rdReset').onclick=()=>{selected.clear();adv.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);adv.querySelectorAll('select').forEach(c=>c.selectedIndex=0);$('rdCountry').selectedIndex=0;$('rdYear').selectedIndex=0;render()};
+function syncReset(){$('rdReset').disabled=!selected.size&&!['rdScore','rdKind','rdStatus','rdStudio','rdCountry','rdYear'].some(id=>$(id).value)} ['rdLogic','rdScore','rdKind','rdStatus','rdStudio'].forEach(id=>$(id).onchange=()=>{syncReset();render()});adv.addEventListener('change',syncReset);
+$('rdReset').onclick=()=>{selected.clear();adv.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);adv.querySelectorAll('select').forEach(c=>c.selectedIndex=0);$('rdCountry').selectedIndex=0;$('rdYear').selectedIndex=0;syncReset();render()};
 const uniq=a=>[...new Map(a.filter(x=>x.img&&x.title).map(x=>[x.id,x])).values()];
 async function load(){
-sections.append(el('p','در حال دریافت آثار…'));
+sections.append(el('p','در حال دریافت آثار…'));sections.setAttribute('aria-busy','true');
 let results=await Promise.allSettled([
 get('https://itunes.apple.com/search?term=movie&entity=movie&limit=40&country=US').then(d=>{data.movies=uniq(d.results.map(it)).sort((a,b)=>Number(b.year)-Number(a.year))}),
 get('https://api.tvmaze.com/shows').then(d=>{let a=uniq(d.map(tv));data.popular=[...a].sort((a,b)=>(b.score||0)-(a.score||0));data.rated=data.popular;data.airing=a.filter(x=>x.status==='Running');}),
 get('https://api.jikan.moe/v4/seasons/now?limit=25').then(d=>{let a=uniq(d.data.map(ja));data.anime=a;data.airing=uniq([...a.filter(x=>x.status==='Currently Airing'),...(data.airing||[])]);data.suggested=a;data.hero=a.slice(0,6);show()}),
 get('https://api.tvmaze.com/schedule?country=US&date='+new Date().toISOString().slice(0,10)).then(d=>{data.episodes=uniq(d.map(e=>{let x=tv(e._embedded?.show||{});return {...x,id:'ep'+e.id,title:(e.name||'قسمت')+' · '+(e.number||''),img:e.image?.medium||x.img,link:e.url,country:'US'}}))})
-]);populateStudios();render();if(!data.hero?.length){data.hero=(data.movies||[]).slice(0,6);show()}if(!data.suggested)data.suggested=(data.rated||[]).slice(0,8);
+]);sections.setAttribute('aria-busy','false');populateStudios();render();if(results.every(r=>r.status==='rejected')){let retry=el('button','خطا در دریافت آثار؛ تلاش مجدد');retry.dataset.state='error';retry.onclick=async()=>{retry.disabled=true;retry.dataset.state='loading';retry.textContent='در حال تلاش…';try{await load()}catch(e){retry.disabled=false;retry.dataset.state='error';retry.textContent='تلاش مجدد'}};sections.prepend(retry)}if(!data.hero?.length){data.hero=(data.movies||[]).slice(0,6);show()}if(!data.suggested)data.suggested=(data.rated||[]).slice(0,8);
 if(!data.hero?.length)$('ryuSlides').textContent='دریافت بنرها ممکن نشد؛ دوباره صفحه را بارگذاری کنید.';
 }
 load();timer=setInterval(()=>{if(!paused&&!document.hidden&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){slide++;show()}},6500);
