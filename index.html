@@ -813,7 +813,12 @@ if(b){apply(document.documentElement.dataset.ryuLight==='on');b.onclick=()=>appl
 });
 })();
 </script>
-</head>
+<style>
+.rd-slides{position:relative;min-height:clamp(280px,42vw,480px);border-radius:24px;overflow:hidden;background:#15112a center/cover;border:1px solid #735c9a}
+.rd-slide{min-height:inherit;display:flex;align-items:end;padding:clamp(20px,5vw,65px);background:linear-gradient(90deg,#0b091600,#0b0916 95%),linear-gradient(0deg,#080914dd,transparent 80%);color:white;direction:rtl}
+.rd-slide h2{font-size:clamp(28px,5vw,60px);margin:8px 0;color:white}.rd-slide p{max-width:620px;color:#e6dff2}.rd-controls,.rd-filters{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0}.rd-controls button,.rd-filters select,.rd-card button{border:1px solid #68518b;border-radius:12px;padding:8px 14px;background:#211936;color:#fff;cursor:pointer}
+.rd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:14px}.rd-card{background:var(--surface);border:1px solid var(--line);border-radius:15px;overflow:hidden;padding:8px;display:flex;flex-direction:column;gap:7px}.rd-card img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:#211936}.rd-card b{font-size:14px}.rd-card small{color:var(--muted)}.rd-card button{font-size:12px;padding:6px}.rd-section{margin:32px 0}.rd-section h2{font-size:22px}.rd-filters select{color-scheme:dark}
+</style></head>
 <body>
 <a class="skip-link" href="#library">رفتن به آرشیو انیمه</a>
 <header class="header">
@@ -824,6 +829,9 @@ if(b){apply(document.documentElement.dataset.ryuLight==='on');b.onclick=()=>appl
 <main id="home" class="wrap">
 <section class="hero"><div class="hero-orb" aria-hidden="true"></div><div class="hero-copy"><span class="eyebrow"><i></i> پلتفرم کشف فیلم، سریال و انیمه</span><h1>داستان بعدی‌ات،<span>از اینجا شروع می‌شود.</span></h1><p>جهان فیلم، سریال، انیمیشن و انیمه را کشف کن؛ آثار تازه پیدا کن، فهرست تماشای خودت را بساز، خبرها را دنبال کن و با جامعه طرفداران همراه شو.</p><div class="hero-buttons"><button class="btn btn-primary" onclick="document.getElementById('library').scrollIntoView({behavior:'smooth'})">کشف آرشیو　←</button><button class="btn btn-ghost" onclick="showInfo('به RYU 2 خوش آمدی','این نسخه، ویترین و آرشیو معرفی انیمه‌هاست. بخش پخش قسمت‌ها پس از افزودن محتوای مجاز فعال می‌شود.')">درباره سایت</button><button class="btn btn-ghost hero-surprise" onclick="discoverRandomAnime()">✧ غافلگیرم کن</button></div></div><div class="hero-note">RYU 2 — جهان انیمه</div></section>
 <section class="discovery-strip" aria-label="میانبرهای کشف انیمه"><a class="discovery-tile" href="#library"><span class="discovery-icon"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></span><span><b>کشف در آرشیو</b><small>جست‌وجو و فیلتر آثار</small></span></a><a class="discovery-tile" href="#schedule"><span class="discovery-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span><span><b>برنامه پخش</b><small>قسمت‌های تازه و زمان‌بندی</small></span></a><a class="discovery-tile" href="#forYou"><span class="discovery-icon"><svg viewBox="0 0 24 24"><path d="m12 2 1.8 7.2L21 12l-7.2 1.8L12 21l-1.8-7.2L3 12l7.2-2.8L12 2Z"/></svg></span><span><b>پیشنهادهای تو</b><small>آثاری برای کشف بعدی</small></span></a></section>
+<section id="ryuDiscover" class="section"><div id="ryuSlides" class="rd-slides" aria-label="آثار منتخب"></div><div class="rd-controls"><button id="rdPrev" aria-label="قبلی">‹</button><span id="rdCount"></span><button id="rdNext" aria-label="بعدی">›</button><button id="rdPause">توقف اسلایدر</button></div>
+<div class="rd-filters"><label>کشور <select id="rdCountry"><option value="">همه</option><option value="JP">ژاپن</option><option value="US">آمریکا</option><option value="KR">کره</option><option value="GB">بریتانیا</option></select></label><label>سال <select id="rdYear"><option value="">همه</option></select></label></div>
+<div id="rdSections"></div></section>
 <section class="section screen-catalog" id="screenCatalog">
 <div class="section-head"><div class="section-title"><span class="bar"></span><div><h2>سینما و تلویزیون</h2><p>کشف فیلم، سریال و انیمیشن در آرشیو RYU 2</p></div></div></div>
 <div class="screen-tools"><div class="catalog-modes" id="screenTabs"><button class="catalog-mode active" data-kind="movie">فیلم</button><button class="catalog-mode" data-kind="series">سریال</button><button class="catalog-mode" data-kind="animation">انیمیشن</button></div>
@@ -1592,4 +1600,39 @@ sort.onchange=refresh;savedBtn.onclick=()=>{savedOnly=!savedOnly;savedBtn.classL
 document.getElementById('screenSearch').addEventListener('submit',e=>{e.preventDefault();load()});more.onclick=render;load();
 })();
 </script>
-</body></html>
+<script>
+(function(){
+const root=document.getElementById('ryuDiscover');if(!root)return;
+const $=id=>document.getElementById(id), sections=$('rdSections');
+const defs=[['movies','تازه‌ترین فیلم‌ها'],['episodes','جدیدترین قسمت‌های سریال'],['anime','تازه‌ترین انیمه‌ها'],['popular','محبوب‌ترین آثار هفته'],['rated','برترین آثار از نظر امتیاز'],['suggested','آثار پیشنهادی'],['airing','آثار در حال پخش'],['continue','ادامه تماشا'],['favorites','علاقه‌مندی‌ها']];
+let data={},slide=0,paused=false,timer;
+const read=()=>{try{return JSON.parse(localStorage.getItem('ryu2-discover-favs')||'[]')}catch(e){return []}};
+const save=a=>localStorage.setItem('ryu2-discover-favs',JSON.stringify(a));
+const el=(tag,txt)=>{let n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n};
+const url=u=>{try{let a=new URL(u);return a.protocol==='https:'?a.href:''}catch(e){return ''}};
+const card=x=>{let n=el('article');n.className='rd-card';let img=el('img');img.loading='lazy';img.alt=x.title;img.src=url(x.img);n.append(img,el('b',x.title),el('small',[x.year,x.country,x.score?'★ '+x.score:''].filter(Boolean).join(' · ')));
+let b=el('button',read().some(y=>y.id===x.id)?'★ ذخیره شد':'+ علاقه‌مندی');b.onclick=()=>{let a=read();save(a.some(y=>y.id===x.id)?a.filter(y=>y.id!==x.id):[...a,x]);render()};n.append(b);
+let link=el('button','جزئیات');link.onclick=()=>{try{let a=JSON.parse(localStorage.getItem('ryu2-discover-recent')||'[]');localStorage.setItem('ryu2-discover-recent',JSON.stringify([x,...a.filter(y=>y.id!==x.id)].slice(0,20)))}catch(e){} if(url(x.link))window.open(url(x.link),'_blank','noopener');render()};n.append(link);return n};
+function render(){sections.replaceChildren();let country=$('rdCountry').value,year=$('rdYear').value;for(let [k,title] of defs){let a=data[k]||[];if(k==='favorites')a=read();if(k==='continue'){try{a=JSON.parse(localStorage.getItem('ryu2-discover-recent')||'[]')}catch(e){a=[]}}
+a=a.filter(x=>(!country||x.country===country)&&(!year||String(x.year)===year));let sec=el('section');sec.className='rd-section';sec.append(el('h2',title));if(a.length){let grid=el('div');grid.className='rd-grid';a.slice(0,12).forEach(x=>grid.append(card(x)));sec.append(grid)}else sec.append(el('p',k==='favorites'||k==='continue'?'هنوز موردی ثبت نشده است.':'موردی برای نمایش در این دسته موجود نیست.'));sections.append(sec)}}
+function show(){let a=data.hero||[];if(!a.length)return;slide=(slide+a.length)%a.length;let x=a[slide],box=$('ryuSlides');box.replaceChildren();box.style.backgroundImage='url('+JSON.stringify(url(x.img))+')';let wrap=el('div');wrap.className='rd-slide';let inner=el('div');inner.append(el('small','RYU 2 • اثر منتخب'),el('h2',x.title),el('p',[x.year,x.score?'★ '+x.score:'',x.country].filter(Boolean).join(' · ')));let b=el('button','مشاهده جزئیات');b.className='btn btn-primary';b.onclick=()=>{if(url(x.link))window.open(url(x.link),'_blank','noopener')};inner.append(b);wrap.append(inner);box.append(wrap);$('rdCount').textContent=(slide+1)+' / '+a.length}
+$('rdPrev').onclick=()=>{slide--;show()};$('rdNext').onclick=()=>{slide++;show()};$('rdPause').onclick=()=>{paused=!paused;$('rdPause').textContent=paused?'پخش اسلایدر':'توقف اسلایدر'};
+$('rdCountry').onchange=render;$('rdYear').onchange=render;for(let y=new Date().getFullYear();y>=1950;y--){let o=el('option',y);o.value=y;$('rdYear').append(o)}
+async function get(u){let r=await fetch(u);if(!r.ok)throw Error();return r.json()}
+const tv=x=>({id:'tv'+x.id,title:x.name,img:x.image?.original||x.image?.medium,year:(x.premiered||'').slice(0,4),country:x.network?.country?.code||x.webChannel?.country?.code||'',score:x.rating?.average,link:x.url});
+const ja=x=>({id:'ja'+x.mal_id,title:x.title,img:x.images?.jpg?.large_image_url||x.images?.jpg?.image_url,year:x.year||x.aired?.prop?.from?.year,country:'JP',score:x.score,link:x.url});
+const it=x=>({id:'it'+x.trackId,title:x.trackName,img:(x.artworkUrl100||'').replace('100x100','600x900'),year:(x.releaseDate||'').slice(0,4),country:'US',link:x.trackViewUrl});
+const uniq=a=>[...new Map(a.filter(x=>x.img&&x.title).map(x=>[x.id,x])).values()];
+async function load(){
+sections.append(el('p','در حال دریافت آثار…'));
+let results=await Promise.allSettled([
+get('https://itunes.apple.com/search?term=movie&entity=movie&limit=40&country=US').then(d=>{data.movies=uniq(d.results.map(it)).sort((a,b)=>Number(b.year)-Number(a.year))}),
+get('https://api.tvmaze.com/shows').then(d=>{let a=uniq(d.map(tv));data.popular=[...a].sort((a,b)=>(b.score||0)-(a.score||0));data.rated=data.popular;data.airing=a.filter(x=>x.year);}),
+get('https://api.jikan.moe/v4/seasons/now?limit=25').then(d=>{let a=uniq(d.data.map(ja));data.anime=a;data.airing=uniq([...a,...(data.airing||[])]);data.suggested=a;data.hero=a.slice(0,6);show()}),
+get('https://api.tvmaze.com/schedule?country=US&date='+new Date().toISOString().slice(0,10)).then(d=>{data.episodes=uniq(d.map(e=>{let x=tv(e._embedded?.show||{});return {...x,id:'ep'+e.id,title:(e.name||'قسمت')+' · '+(e.number||''),img:e.image?.medium||x.img,link:e.url,country:'US'}}))})
+]);render();if(!data.hero?.length){data.hero=(data.movies||[]).slice(0,6);show()}if(!data.suggested)data.suggested=(data.rated||[]).slice(0,8);
+if(!data.hero?.length)$('ryuSlides').textContent='دریافت بنرها ممکن نشد؛ دوباره صفحه را بارگذاری کنید.';
+}
+load();timer=setInterval(()=>{if(!paused&&!document.hidden&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){slide++;show()}},6500);
+})();
+</script></body></html>
